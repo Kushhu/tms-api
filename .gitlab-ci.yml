@@ -1,0 +1,122 @@
+# Define the image to use for the CI/CD jobs
+image: mcr.microsoft.com/dotnet/sdk:8.0
+
+# Define global settings for all jobs
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  ASPNETCORE_ENVIRONMENT: 'Development'
+
+# Cache NuGet packages
+cache:
+  paths:
+    - ~/.nuget/packages/
+
+# Define stages of the pipeline
+stages:
+  - build
+  - publish
+  - sonarqube
+  - deploy
+  - dockerize
+
+# Build job
+build:
+  stage: build
+  script:
+    - echo "Restroring..."
+    - dotnet restore School.API.sln
+    - echo "Starting build..."
+    - dotnet build School.API.sln --configuration Release
+    - echo "Build completed!"
+
+# Publish job
+publish:
+  stage: publish
+  script:
+    - echo "Restroring..."
+    - dotnet restore School.API.sln
+    - |
+      if [[ "$CI_COMMIT_REF_NAME" == "master" ]]; then
+        echo "Starting production publish..."
+        export ASPNET_ENVIRONMENT="Production"
+        dotnet publish School.API/School.API.csproj --configuration Release --output ./publish
+        echo "Production publish completed!"
+      elif [[ "$CI_COMMIT_REF_NAME" == "staging" ]]; then
+        echo "Starting staging publish..."
+        export ASPNET_ENVIRONMENT="Staging"
+        dotnet publish School.API/School.API.csproj --configuration Release --output ./publish
+        echo "Staging publish completed!"
+      else
+        echo "Not the 'main' or 'staging' branch, skipping publish."
+      fi
+  artifacts:
+    untracked: false
+    when: on_success
+    access: all
+    paths:
+      - ./publish
+    expire_in: 1 hour
+  only:
+    - master
+
+# Sonarqube job
+sonarqube:
+  stage: sonarqube
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  before_script:
+    - "apt-get update"
+    - "apt-get install --yes openjdk-17-jre openssl"
+    - "dotnet tool install --global dotnet-sonarscanner"
+    - "export PATH=\"$PATH:$HOME/.dotnet/tools\""
+    - "echo | openssl s_client -connect ${KW_SONAR_HOST}:443 -showcerts > /tmp/sonarqube_cert.pem"
+    - "openssl x509 -in /tmp/sonarqube_cert.pem -out /tmp/sonarqube_cert.crt"
+    - "keytool -import -alias sonarqube -keystore /usr/lib/jvm/java-17-openjdk-amd64/lib/security/cacerts -file /tmp/sonarqube_cert.crt -noprompt -storepass changeit"
+  script: 
+      - "dotnet sonarscanner begin /k:\"KW-School-API\" /d:sonar.login=\"$SONAR_TOKEN\" /d:\"sonar.host.url=$SONAR_HOST_URL\" "
+      - "dotnet build School.API.sln --configuration Release"
+      - "dotnet sonarscanner end /d:sonar.login=\"$SONAR_TOKEN\""
+  only:
+      - master
+  allow_failure: true
+
+deploy:
+  stage: deploy
+  image: ubuntu:latest
+  script:
+    - apt-get update && apt-get install -y lftp curl
+    - |
+      if [[ "$CI_COMMIT_REF_NAME" == "master" ]]; then
+        echo "Preparing for production deployment..."
+        
+        echo "Deploying in api.school.kwiqwork.in folder..."
+        lftp -u ${KW_FTP_STAGING_USERNAME},${KW_FTP_STAGING_PASSWORD} -e "mirror -R --delete ./publish/ /api.school.kwiqwork.in; quit" ftp://180.179.213.167:21 || { echo 'Production deployment failed'; exit 1; };
+        echo "Deployment completed!"
+      elif [[ "$CI_COMMIT_REF_NAME" == "staging" ]]; then
+        echo "Preparing for staging deployment..."
+        
+        echo "Deploying in api-staging.school.kwiqwork.in folder..."
+        lftp -u ${KW_FTP_STAGING_USERNAME},${KW_FTP_STAGING_PASSWORD} -e "mirror -R --delete ./publish/ /api-staging.school.kwiqwork.in; quit" ftp://180.179.213.167:21 || { echo 'Staging deployment failed'; exit 1; };
+        echo "Deployment completed!"
+      else
+        echo "Not the 'main' or 'staging' branch, skipping deploy."
+      fi
+  only:
+    - main
+
+# Dockerize job
+dockerize:
+  image: docker:20.10.16
+  stage: dockerize
+  script:
+    - docker --version
+    - docker build -t $DOCKER_IMAGE_NAME:$DOCKER_TAG .
+    - docker login -u $DOCKER_USERNAME -p $DOCKER_PASSWORD
+    - docker push $DOCKER_IMAGE_NAME:$DOCKER_TAG
+  only:
+    - master 

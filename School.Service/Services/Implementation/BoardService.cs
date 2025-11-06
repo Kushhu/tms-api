@@ -1,0 +1,129 @@
+﻿// <copyright file="BoardService.cs" company="Kwiqwork Tech Studio LLP">
+// Copyright (c) 2024 All Rights Reserved
+// </copyright>
+// <author>Nirupa</author>
+// <date>06-08-2024</date>
+// <summary>Implementation of board interface</summary>
+
+using Microsoft.EntityFrameworkCore;
+using School.Data.Constants;
+using School.Data.Entities;
+using School.Data.Filters;
+using School.Data.Queries;
+using School.Data.Results;
+using School.DB.Context;
+using School.JWT;
+using School.Repository;
+using School.Tenant.Service.Services.Interface;
+using System.ComponentModel.DataAnnotations;
+
+namespace School.Tenant.Service.Services.Implementation
+{
+    /// <summary>
+    /// Implementation of the board interface
+    /// </summary>
+    public class BoardService : VmService<Board, Board, Filter, Result<Board>>, IBoardService
+    {
+        #region 'Constructor'
+        /// <summary>
+        /// Constructor of the BoardService
+        /// </summary>
+        /// <param name="boardRepository"></param>
+        /// <param name="callerService"></param>
+        public BoardService(IRepository<Board, TenantContext> boardRepository, ICallerService callerService)
+            : base(boardRepository, callerService)
+        {
+
+        }
+        #endregion
+
+        #region 'Get'
+        /// <summary>
+        /// Get list of the board
+        /// </summary>
+        /// <param name="filter">Object of the filter class</param>
+        /// <returns>List of the division matching filter</returns>
+        public override async Task<Result<Board>> GetListAsync(Filter filter)
+        {
+            IQueryable<Board> query = (await GetAll())
+                                                .Contains<Board>(filter, WhereContains)
+                                                .Sort<Board>(filter);
+
+            return new Result<Board>(
+                totalCount: query.Count(),
+                pageSize: filter.PageSize,
+                pageNum: filter.Page,
+                results: query.Paging<Board>(filter));
+        }
+
+        /// <summary>
+        /// Get Board
+        /// </summary>
+        /// <returns></returns>
+        public override async Task<IQueryable<Board>> GetAll()
+        {
+            return await Task.Run(() =>
+            {
+                return Task.FromResult(_repository.DbContext.Board.Where(x => !x.IsDeleted && x.TenantId.Equals(_callerService.TenantId)));
+            });
+        }
+
+        /// <summary>
+        /// Filter Board
+        /// </summary>
+        /// <param name="query">IQueryable<FeeMode></param>
+        /// <param name="k">Search keyword</param>
+        /// <returns></returns>
+        public override IQueryable<Board> WhereContains(IQueryable<Board> query, string k)
+        {
+            return query.Where(x => (
+                x.Name!.Contains(k)
+            ));
+        }
+        #endregion
+
+        #region 'Add'
+        /// <summary>
+        /// Validate entity before create
+        /// </summary>
+        /// <param name="model"></param>
+        public override void ValidateAdd(Board model)
+        {
+            base.ValidateAdd(model);
+            CheckForDuplicateBoardAsync(model.Name!, null);
+        }
+        #endregion
+
+        #region 'Update'
+        /// <summary>
+        /// Pre Add option trigger
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <param name="model"></param>
+        /// <returns></returns>
+        public override async Task PreUpdateOperations(Board entity, Board model)
+        {
+            await base.PreUpdateOperations(entity, model);
+            CheckForDuplicateBoardAsync(model.Name!, entity.Uid);
+        }
+        #endregion
+
+        #region 'Private Function'
+        /// <summary>
+        /// Validation for duplicate name
+        /// </summary>
+        /// <param name="name"></param>
+        /// <param name="uid"></param>
+        /// <returns></returns>
+        private void CheckForDuplicateBoardAsync(string name, Guid? uid)
+        {
+            Board? board = _repository.DbContext.Board.Where(f => !f.IsDeleted && f.Name!.Equals(name) && f.TenantId.Equals(_callerService.TenantId) && (!uid.HasValue || f.Uid != uid.Value)).FirstOrDefault();
+            if (board != null)
+            {
+                throw new ValidationException(Message.DuplicateBoard);
+            }
+        }
+
+        #endregion
+    }
+}

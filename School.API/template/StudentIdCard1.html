@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student ID Card</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f0f0f0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+      .id-card {
+        width: 350px;
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+      .id-card h2 {
+        margin-bottom: 20px;
+        color: #333;
+      }
+      .photo {
+        width: 100px;
+        height: 100px;
+        background-color: #ddd;
+        border-radius: 50%;
+        margin: 0 auto 20px;
+        background-image: url("photo.jpg");
+        background-size: cover;
+        background-position: center;
+      }
+      .info {
+        text-align: left;
+        margin-bottom: 10px;
+      }
+      .info label {
+        font-weight: bold;
+        color: #555;
+      }
+      .info span {
+        margin-left: 10px;
+        color: #777;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="id-card">
+      <h2>Student ID Card</h2>
+      <div class="photo"></div>
+      <div class="info"><label>Name:</label><span> {{StudentName}}</span></div>
+      <div class="info"><label>Phone:</label><span>{{Phone}}</span></div>
+      <div class="info"><label>Email:</label><span>{{Email}}</span></div>
+      <div class="info"><label>Blood Group:</label><span>{{Blood}}</span></div>
+      <div class="info"><label>Gender:</label><span>{{Gender}}</span></div>
+      <div class="info">
+        <label>Date of Birth:</label><span>{{Birth}}</span>
+      </div>
+      <div class="info"><label>Class:</label><span>{{ClassName}}</span></div>
+      <div class="info"><label>Shift:</label><span>{{Shift}}</span></div>
+      <div class="info"><label>Section:</label><span>{{Section}}</span></div>
+    </div>
+  </body>
+</html>

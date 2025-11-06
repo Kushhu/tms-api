@@ -1,0 +1,14 @@
+﻿// <copyright file="LeaveDuration.cs" company="Kwiqwork Tech Studio LLP">
+// Copyright (c) 2024 All Rights Reserved
+// </copyright>
+// <author>Nirupa</author>
+// <date>02-09-2024</date>
+// <summary>Represents a LeaveDuration class.</summary>
+
+namespace School.Data.Entities
+{
+    public class LeaveDuration : MasterBase
+    {
+
+    }
+}

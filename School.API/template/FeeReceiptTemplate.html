@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fee Receipt</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f8f8f8;
+      }
+
+      .container {
+        max-width: 800px;
+        width: 100%;
+        margin: auto;
+        background: #fff;
+        padding: 20px;
+        border: 1px solid #ddd;
+        box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+
+      .student-info {
+        flex: 1;
+      }
+
+      .date {
+        flex: 1;
+        text-align: right;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+      }
+
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+
+      .footer {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 12px;
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="header">
+        <h2 style="text-align: center">{{SchoolName}}</h2>
+        <p style="text-align: center; margin-top: -10px; margin-bottom: 30px">
+          <strong>Receipt No:</strong> {{ReceiptNo}}
+        </p>
+        <h3 style="text-align: center">Fee-Receipt</h3>
+        <div style="display: flex">
+          <div class="student-info">
+            <p><strong>Student:</strong> {{StudentName}}</p>
+            <p><strong>Email:</strong> {{Email}}</p>
+            <p><strong>Phone:</strong> {{Phone}}</p>
+            <p><strong>Class:</strong> {{ClassName}}</p>
+          </div>
+          <div class="date">
+            <p><strong>Date:</strong> {{Date}}</p>
+          </div>
+        </div>
+      </div>
+
+      <table>
+        <tr>
+          <th>Type</th>
+          <th>Mode</th>
+          <th>Amount</th>
+        </tr>
+        <tr>
+          <td>{{FeeType}}</td>
+          <td>{{FeeMode}}</td>
+          <td>{{Amount}}</td>
+        </tr>
+      </table>
+      <div class="student-info">
+        <p><strong>Comments:</strong> {{Comments}}</p>
+        <p><strong>Received By:</strong> {{ReceivedBy}}</p>
+      </div>
+      <div class="date">
+        <p><strong>Authorized Signature</strong></p>
+      </div>
+
+      <p class="footer">Thank you for your payment!</p>
+    </div>
+  </body>
+</html>
